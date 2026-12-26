@@ -32,6 +32,8 @@
 #include "bitboard.h"
 #include "misc.h"
 #include "position.h"
+#include "search.h"
+#include "syzygy/tbprobe.h"  // for Stockfish::Depth
 
 namespace Stockfish {
 
@@ -417,18 +419,16 @@ MovePicker::MovePicker(const Position&              p,
                        const ButterflyHistory*      mh,
                        const LowPlyHistory*         lph,
                        const CapturePieceToHistory* cph,
-                       const PieceToHistory**       ch,
                        const SharedHistories*       sh,
-                       int                          pl) :
+                       const Search::Stack*         stack) :
     pos(p),
     mainHistory(mh),
     lowPlyHistory(lph),
     captureHistory(cph),
-    continuationHistory(ch),
     sharedHistory(sh),
+    ss(stack),
     ttMove(ttm),
-    depth(d),
-    ply(pl) {
+    depth(d) {
 
     first_stage = pos.checkers() ? EVASION : depth > 0 ? GOOD_CAPTURE : QSEARCH;
 
@@ -477,11 +477,12 @@ ExtMove* MovePicker::generate_and_score() {
 
     const auto* mainHist = Type != CAPTURES ? &(*mainHistory)[us] : nullptr;
     const auto* pawnHist = Type == QUIETS ? &sharedHistory->pawn_entry(pos) : nullptr;
-    const auto* ch0      = Type != CAPTURES ? continuationHistory[0] : nullptr;
-    const auto* ch1      = Type == QUIETS ? continuationHistory[1] : nullptr;
-    const auto* ch2      = Type == QUIETS ? continuationHistory[2] : nullptr;
-    const auto* ch3      = Type == QUIETS ? continuationHistory[3] : nullptr;
-    const auto* ch5      = Type == QUIETS ? continuationHistory[5] : nullptr;
+    const auto* ch0      = Type != CAPTURES ? (ss - 1)->continuationHistory : nullptr;
+    const auto* ch1      = Type == QUIETS ? (ss - 2)->continuationHistory : nullptr;
+    const auto* ch2      = Type == QUIETS ? (ss - 3)->continuationHistory : nullptr;
+    const auto* ch3      = Type == QUIETS ? (ss - 4)->continuationHistory : nullptr;
+    const auto* ch5      = Type == QUIETS ? (ss - 6)->continuationHistory : nullptr;
+    const int   ply      = Type == QUIETS ? ss->ply : 0;
     const auto* lph =
       Type == QUIETS && ply < LOW_PLY_HISTORY_SIZE ? &(*lowPlyHistory)[ply] : nullptr;
 

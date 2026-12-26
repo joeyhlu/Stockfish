@@ -184,6 +184,7 @@ class Position {
     void compute_threats() const;
 
     // Other helpers
+    bool special_move_gives_check(Move m) const;
     template<bool PutPiece, bool ComputeRay = true, class NoRaysContaining = std::nullptr_t>
     void update_piece_threats(Piece               pc,
                               Square              s,
@@ -214,7 +215,7 @@ class Position {
     Color      sideToMove;
     bool       chess960;
     Dirties    scratchDirties;
-    u16        stateIdx;
+    u32        stateIdx;
     StateInfo* st;
     StateInfo  stateInfos[MAX_HIST];
 };

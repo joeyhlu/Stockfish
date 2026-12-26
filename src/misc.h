@@ -216,10 +216,11 @@ class ValueList {
         assert(size_ < MaxSize);
         values_[size_++] = value;
     }
-    // pushes back value if value < max
-    void push_back_if_lt(const T& value, const T& max) {
+    // Pushes back value if value < max. Compares 32-bit values because a comparison with
+    // a 16-bit constant stalls the instruction decoders of Intel CPUs.
+    void push_back_if_lt(u32 value, u32 max) {
         assert(size_ < MaxSize);
-        values_[size_] = value;
+        values_[size_] = T(value);
         size_ += value < max;
     }
     const T* begin() const { return values_; }
@@ -530,11 +531,14 @@ void move_to_front(std::vector<T>& vec, Predicate pred) {
 
 #if defined(__GNUC__)
     #define sf_always_inline inline __attribute__((always_inline))
+    #define sf_noinline __attribute__((noinline))
 #elif defined(_MSC_VER)
     #define sf_always_inline __forceinline
+    #define sf_noinline __declspec(noinline)
 #else
     // plain inline for other compilers
     #define sf_always_inline inline
+    #define sf_noinline
 #endif
 
 #if defined(__clang__)

@@ -28,6 +28,10 @@ namespace Stockfish {
 
 class Position;
 
+namespace Search {
+struct Stack;
+}
+
 enum Stages : i8;
 
 // The MovePicker class is used to pick one legal move at a time from the
@@ -47,9 +51,8 @@ class MovePicker {
                const ButterflyHistory*,
                const LowPlyHistory*,
                const CapturePieceToHistory*,
-               const PieceToHistory**,
                const SharedHistories*,
-               int);
+               const Search::Stack*);
     MovePicker(const Position&, Move, int, const CapturePieceToHistory*);
     Move next_move();
     void skip_quiet_moves();
@@ -64,15 +67,14 @@ class MovePicker {
     const ButterflyHistory*      mainHistory;
     const LowPlyHistory*         lowPlyHistory;
     const CapturePieceToHistory* captureHistory;
-    const PieceToHistory**       continuationHistory;
     const SharedHistories*       sharedHistory;
+    const Search::Stack*         ss;
     Move                         ttMove;
     ExtMove *                    cur, *endCur, *endBadCaptures, *endBadMoves;
     Stages                       stage;
     Stages                       first_stage;
     int                          threshold;
     Depth                        depth;
-    int                          ply;
     bool                         skipQuiets = false;
     ExtMove                      moves[MAX_MOVES];
 };

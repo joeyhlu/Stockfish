@@ -854,11 +854,20 @@ bool Position::gives_check(Move m) const {
     if (blockers_for_king(~sideToMove) & from)
         return !(line_bb(from, to) & pieces(~sideToMove, KING)) || m.type_of() == CASTLING;
 
+    return m.type_of() != NORMAL && special_move_gives_check(m);
+}
+
+// Tests whether a promotion, an en passant capture or castling gives a check
+// that gives_check() has not found yet. Not inlined because it contains 256-bit
+// vector code on x86: GCC realigns the stack of every function with such code,
+// which makes the stack accesses of search() and qsearch() more expensive.
+sf_noinline bool Position::special_move_gives_check(Move m) const {
+
+    Square from = m.from_sq();
+    Square to   = m.to_sq();
+
     switch (m.type_of())
     {
-    case NORMAL :
-        return false;
-
     case PROMOTION :
         return attacks_bb(m.promotion_type(), to, pieces() ^ from) & pieces(~sideToMove, KING);
 
@@ -1548,7 +1557,8 @@ void Position::do_castling(Color                              us,
 
 // Used to do a "null move": it flips
 // the side to move without executing any move on the board.
-void Position::do_null_move() {
+// Not inlined for the same reason as special_move_gives_check().
+sf_noinline void Position::do_null_move() {
 
     assert(!checkers());
 
@@ -1728,7 +1738,8 @@ bool Position::has_repeated() const {
 
 // Tests if the position has a move which draws by repetition.
 // This function accurately matches the outcome of is_draw() over all legal moves.
-bool Position::upcoming_repetition(int ply) const {
+// Not inlined for the same reason as special_move_gives_check().
+sf_noinline bool Position::upcoming_repetition(int ply) const {
     Key originalKey = st->key;
     Key other       = originalKey ^ stateInfos[(stateIdx - 1) & (MAX_HIST - 1)].key ^ Zobrist::side;
 
